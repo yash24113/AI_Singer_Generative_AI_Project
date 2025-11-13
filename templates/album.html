@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Song Generator - Album Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f1220;
+      --card: #151a2e;
+      --ink: #e9ecff;
+      --muted: #9aa3c7;
+      --brand: #6ea8fe;
+      --accent: #d6a74b;
+      --ok: #63e6be;
+      --danger: #ff7676;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+      background: linear-gradient(180deg, #0f1220 0%, #10152c 40%, #0f1220 100%);
+      color: var(--ink);
+      min-height: 100svh;
+      padding: 20px;
+    }
+    .wrap { max-width: 1400px; margin: 0 auto; }
+    
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 20px;
+    }
+    .header h1 {
+      font-size: 36px;
+      margin: 0 0 10px;
+      background: linear-gradient(135deg, var(--brand), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .nav-links a {
+      color: var(--brand);
+      text-decoration: none;
+      padding: 8px 16px;
+      border: 1px solid var(--brand);
+      border-radius: 8px;
+      transition: all 0.3s;
+    }
+    .nav-links a:hover {
+      background: var(--brand);
+      color: white;
+    }
+    
+    /* Filter Section */
+    .filter-section {
+      background: var(--card);
+      border: 1px solid #232a4d;
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 30px;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-tab {
+      padding: 10px 20px;
+      background: #0f1428;
+      border: 1px solid #28305a;
+      border-radius: 10px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-tab.active {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: white;
+    }
+    .filter-tab:hover:not(.active) {
+      border-color: var(--brand);
+    }
+    .filter-content {
+      display: none;
+    }
+    .filter-content.active {
+      display: block;
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 10px;
+      background: #0f1428;
+      border-radius: 10px;
+    }
+    .filter-tag {
+      padding: 8px 14px;
+      background: #1d2443;
+      border: 1px solid #2a3361;
+      border-radius: 20px;
+      color: #a9b6ff;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      font-size: 13px;
+    }
+    .filter-tag:hover {
+      border-color: var(--brand);
+      background: #2a3361;
+    }
+    .filter-tag.selected {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: white;
+    }
+    
+    /* Main Form */
+    .main-form {
+      background: var(--card);
+      border: 1px solid #232a4d;
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 30px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 768px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      color: #c8cff8;
+      font-size: 14px;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    select, input, textarea {
+      width: 100%;
+      background: #0f1428;
+      color: var(--ink);
+      border: 1px solid #28305a;
+      border-radius: 10px;
+      padding: 12px;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+      font-size: 14px;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.15);
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .lyrics-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: linear-gradient(180deg, #2b5bff, #203dd6);
+      border: none;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(43, 91, 255, 0.4);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: linear-gradient(180deg, #6b7280, #4b5563);
+    }
+    .btn-success {
+      background: linear-gradient(180deg, #10b981, #059669);
+    }
+    
+    /* Model Modals */
+    .modals-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 24px;
+      margin-top: 30px;
+    }
+    .modal-card {
+      background: var(--card);
+      border: 2px solid #232a4d;
+      border-radius: 18px;
+      padding: 20px;
+      position: relative;
+      transition: all 0.3s;
+    }
+    .modal-card:hover {
+      border-color: var(--brand);
+      box-shadow: 0 8px 24px rgba(110, 168, 254, 0.2);
+    }
+    .modal-card.best {
+      border-color: var(--ok);
+      box-shadow: 0 0 20px rgba(99, 230, 190, 0.3);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #28305a;
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .modal-badge {
+      padding: 4px 12px;
+      background: var(--purple);
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .modal-badge.best {
+      background: var(--ok);
+      color: #0f1220;
+    }
+    .modal-badge.fastest {
+      background: var(--accent);
+      color: #0f1220;
+    }
+    .score-display {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+      padding: 12px;
+      background: #0f1428;
+      border-radius: 10px;
+    }
+    .score-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--ok);
+    }
+    .score-breakdown {
+      flex: 1;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .score-breakdown div {
+      margin: 4px 0;
+    }
+    .modal-status {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+    .status-ready {
+      background: rgba(99, 230, 190, 0.2);
+      color: var(--ok);
+    }
+    .status-pending {
+      background: rgba(214, 167, 75, 0.2);
+      color: var(--accent);
+    }
+    .status-error {
+      background: rgba(255, 118, 118, 0.2);
+      color: var(--danger);
+    }
+    .modal-audio {
+      width: 100%;
+      margin: 12px 0;
+      border-radius: 8px;
+    }
+    .loader {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .loader.on {
+      display: flex;
+    }
+    .eq {
+      display: inline-flex;
+      gap: 4px;
+      height: 24px;
+      align-items: flex-end;
+    }
+    .eq span {
+      width: 4px;
+      background: var(--brand);
+      display: inline-block;
+      border-radius: 3px;
+      animation: bounce 800ms infinite ease-in-out alternate;
+      box-shadow: 0 0 12px rgba(110, 168, 254, 0.6);
+    }
+    .eq span:nth-child(2) { animation-delay: 0.1s; }
+    .eq span:nth-child(3) { animation-delay: 0.2s; }
+    .eq span:nth-child(4) { animation-delay: 0.3s; }
+    .eq span:nth-child(5) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      from { height: 6px; }
+      to { height: 24px; }
+    }
+    .error {
+      margin-top: 14px;
+      color: #fff;
+      background: #2b1120;
+      border: 1px solid #77334f;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .comparison-summary {
+      background: var(--card);
+      border: 1px solid #232a4d;
+      border-radius: 18px;
+      padding: 24px;
+      margin-top: 30px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .summary-card {
+      background: #0f1428;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #28305a;
+    }
+    .summary-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>🎵 AI Song Generator - Album Studio</h1>
+      <p style="color: var(--muted); margin: 10px 0;">Compare and generate songs with multiple AI models</p>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/album">Album Studio</a>
+      </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+      <h3 style="margin-top: 0; margin-bottom: 16px;">Advanced Filters</h3>
+      <div class="filter-tabs">
+        <div class="filter-tab active" data-filter="genre">
+          <span>Genre</span>
+        </div>
+        <div class="filter-tab" data-filter="moods">
+          <span>Moods</span>
+        </div>
+        <div class="filter-tab" data-filter="voices">
+          <span>Voices</span>
+        </div>
+        <div class="filter-tab" data-filter="instruments">
+          <span>Instruments</span>
+        </div>
+        <div class="filter-tab" data-filter="tempos">
+          <span>Tempos</span>
+        </div>
+      </div>
+      
+      <div class="filter-content active" data-content="genre">
+        <div class="filter-grid" id="genre-grid"></div>
+      </div>
+      <div class="filter-content" data-content="moods">
+        <div class="filter-grid" id="moods-grid"></div>
+      </div>
+      <div class="filter-content" data-content="voices">
+        <div class="filter-grid" id="voices-grid"></div>
+      </div>
+      <div class="filter-content" data-content="instruments">
+        <div class="filter-grid" id="instruments-grid"></div>
+      </div>
+      <div class="filter-content" data-content="tempos">
+        <div class="filter-grid" id="tempos-grid"></div>
+      </div>
+    </div>
+
+    <!-- Main Form -->
+    <div class="main-form">
+      <div class="form-row">
+        <div>
+          <label for="style">Style</label>
+          <select id="style" required>
+            <option value="lo-fi hip hop beat, mellow Rhodes, vinyl crackle, 80 bpm">Lo-fi hip hop (80 bpm)</option>
+            <option value="acoustic folk, gentle fingerstyle guitar, warm pads, 90 bpm">Acoustic folk (90 bpm)</option>
+            <option value="Bollywood romantic ballad, lush strings, soft tabla, male vocals, 92 bpm">Bollywood ballad (92 bpm)</option>
+            <option value="EDM festival drop, sidechained supersaw, punchy kick, 128 bpm">EDM banger (128 bpm)</option>
+            <option value="80s synthwave, arpeggiated bass, gated reverb drums, 100 bpm">80s synthwave (100 bpm)</option>
+            <option value="Cinematic score, evolving strings and brass, building tension, 70 bpm">Cinematic (70 bpm)</option>
+          </select>
+        </div>
+        <div>
+          <label for="language">Language for Lyrics</label>
+          <select id="language">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Gujarati">Gujarati</option>
+            <option value="Hinglish">Hinglish</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="lyrics">Lyrics / Prompt</label>
+        <textarea id="lyrics" placeholder="Enter lyrics or a prompt for AI-generated lyrics..."></textarea>
+        <div class="lyrics-actions">
+          <button class="btn btn-secondary" id="generate-lyrics-btn">
+            🤖 Generate Lyrics with AI
+          </button>
+          <button class="btn btn-secondary" id="generate-from-url-btn">
+            🔗 Generate from URL
+          </button>
+          <input type="text" id="song-url" placeholder="Enter song URL..." style="flex: 1; max-width: 300px;" />
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; display: flex; gap: 12px; align-items: center;">
+        <button class="btn" id="generate-btn">
+          🎵 Generate Songs (All Models)
+        </button>
+        <div id="loader" class="loader" aria-live="polite">
+          <div class="eq" aria-hidden="true">
+            <span style="height:12px"></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div style="color: var(--muted);">Generating songs...</div>
+        </div>
+      </div>
+
+      <div id="err" class="error" style="display:none;"></div>
+    </div>
+
+    <!-- Model Modals -->
+    <div class="modals-container" id="modals-container">
+      <div class="modal-card" data-model="V3_5">
+        <div class="modal-header">
+          <div class="modal-title">V3_5 Model</div>
+          <div class="modal-badge">Model 1</div>
+        </div>
+        <div id="modal-v3_5-content">
+          <div style="text-align: center; color: var(--muted); padding: 40px;">
+            Click "Generate Songs" to start
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card" data-model="V4_5PLUS">
+        <div class="modal-header">
+          <div class="modal-title">V4_5PLUS Model</div>
+          <div class="modal-badge">Model 2</div>
+        </div>
+        <div id="modal-v4_5plus-content">
+          <div style="text-align: center; color: var(--muted); padding: 40px;">
+            Click "Generate Songs" to start
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card" data-model="V5">
+        <div class="modal-header">
+          <div class="modal-title">V5 Model</div>
+          <div class="modal-badge">Model 3</div>
+        </div>
+        <div id="modal-v5-content">
+          <div style="text-align: center; color: var(--muted); padding: 40px;">
+            Click "Generate Songs" to start
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison Summary -->
+    <div class="comparison-summary" id="comparison-summary" style="display: none;">
+      <h3 style="margin-top: 0;">Comparison Summary</h3>
+      <div class="summary-grid" id="summary-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+    
+    // Filter data
+    const filters = {
+      genre: ["Afrobeats", "Alternative", "Ambient", "Baroque", "Blues", "Bluegrass", "Bollywood", "Bossa Nova", "Chillout", "Classical", "Classic Rock", "Cool Jazz", "Country", "Drum and Bass", "Dubstep", "EDM", "Folk", "Funk", "Gospel", "Grunge", "Hip Hop", "House", "Indie Pop", "Indie Rock", "J-Pop", "Jazz", "K-Pop", "Latin", "Lo-Fi", "Metal", "Neo Folk", "Opera", "Pop", "Punk Rock", "Reggae", "Rock", "Romantic (Classical)", "R&B", "Salsa", "Ska", "Soul", "Techno", "Traditional Folk", "Trap", "Trance", "World Music"],
+      moods: ["Adventurous", "Aggressive", "Cinematic", "Chill", "Dark", "Dreamy", "Energetic", "Epic", "Gloomy", "Happy", "Heroic", "Hopeful", "Inspirational", "Introspective", "Meditative", "Melancholic", "Motivational", "Mysterious", "Nostalgic", "Party", "Playful", "Relaxing", "Romantic", "Sad", "Sentimental", "Serene", "Tense", "Uplifting", "Whimsical"],
+      voices: ["Female Vocals", "Male Vocals", "A Cappella", "Androgynous Vocals", "Chanting", "Choir", "Child Vocals", "Falsetto", "Growling", "Harmonized Vocals", "Multilingual Vocals", "Operatic Vocals", "Rap Vocals", "Scat Singing", "Shouting Vocals", "Singing-Rapping (Melodic Rap)", "Spoken Word", "Vocal Effects", "Whispered Vocals"],
+      instruments: ["Accordion", "Acoustic Guitar", "Bagpipes", "Banjo", "Bass", "Cello", "Clarinet", "Cowbell", "Drums", "Electric Guitar", "Fiddle", "Flute", "French Horn", "Harmonica", "Harp", "Keyboard", "Mandolin", "Organ", "Piano", "Rhythm Guitar", "Saxophone", "Steel Guitar", "Synth", "Trombone", "Trumpet", "Ukulele", "Viola", "Violin", "Whistle", "Xylophone"],
+      tempos: ["Driving", "Erratic", "Fast", "Frantic", "Groovy", "Hyper", "Laid-Back", "Medium", "Moderate", "Pulsing", "Slow", "Steady", "Swinging", "Upbeat", "Very Fast", "Very Slow"]
+    };
+    
+    const selectedFilters = {
+      genre: [],
+      moods: [],
+      voices: [],
+      instruments: [],
+      tempos: []
+    };
+    
+    // Update lyrics textarea with selected filters
+    function updateLyricsFromFilters() {
+      const lyricsEl = $("#lyrics");
+      if (!lyricsEl) return;
+      
+      const parts = [];
+      if (selectedFilters.genre.length > 0) {
+        parts.push("Genres: " + selectedFilters.genre.join(", "));
+      }
+      if (selectedFilters.moods.length > 0) {
+        parts.push("Moods: " + selectedFilters.moods.join(", "));
+      }
+      if (selectedFilters.voices.length > 0) {
+        parts.push("Voices: " + selectedFilters.voices.join(", "));
+      }
+      if (selectedFilters.instruments.length > 0) {
+        parts.push("Instruments: " + selectedFilters.instruments.join(", "));
+      }
+      if (selectedFilters.tempos.length > 0) {
+        parts.push("Tempos: " + selectedFilters.tempos.join(", "));
+      }
+      
+      if (parts.length > 0) {
+        const currentText = lyricsEl.value.trim();
+        // Only update if textarea is empty or contains placeholder-like text
+        if (!currentText || currentText.includes("Enter lyrics") || currentText.length < 20) {
+          lyricsEl.value = parts.join("\n");
+        } else {
+          // Append to existing text
+          lyricsEl.value = currentText + "\n\n" + parts.join("\n");
+        }
+      }
+    }
+    
+    // Initialize filters
+    function initFilters() {
+      Object.keys(filters).forEach(key => {
+        const grid = $(`#${key}-grid`);
+        if (grid) {
+          filters[key].forEach(item => {
+            const tag = document.createElement("div");
+            tag.className = "filter-tag";
+            tag.textContent = item;
+            tag.addEventListener("click", () => {
+              tag.classList.toggle("selected");
+              if (tag.classList.contains("selected")) {
+                if (!selectedFilters[key].includes(item)) {
+                  selectedFilters[key].push(item);
+                }
+              } else {
+                selectedFilters[key] = selectedFilters[key].filter(x => x !== item);
+              }
+              // Update lyrics textarea when filter changes
+              updateLyricsFromFilters();
+            });
+            grid.appendChild(tag);
+          });
+        }
+      });
+      
+      // Filter tab switching
+      $$(".filter-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          const filterType = tab.dataset.filter;
+          $$(".filter-tab").forEach(t => t.classList.remove("active"));
+          $$(".filter-content").forEach(c => c.classList.remove("active"));
+          tab.classList.add("active");
+          $(`.filter-content[data-content="${filterType}"]`).classList.add("active");
+        });
+      });
+    }
+    
+    // Generate lyrics with AI
+    async function generateLyrics() {
+      const prompt = $("#lyrics").value.trim();
+      const language = $("#language").value;
+      
+      if (!prompt) {
+        alert("Please enter a prompt for lyrics generation");
+        return;
+      }
+      
+      try {
+        const res = await fetch("/generate-lyrics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, language })
+        });
+        
+        const data = await res.json();
+        if (data.success) {
+          $("#lyrics").value = data.lyrics;
+        } else {
+          alert("Error: " + (data.error || "Failed to generate lyrics"));
+        }
+      } catch (e) {
+        alert("Error generating lyrics: " + e.message);
+      }
+    }
+    
+    // Generate lyrics from URL
+    async function generateLyricsFromUrl() {
+      const url = $("#song-url").value.trim();
+      const language = $("#language").value;
+      
+      if (!url) {
+        alert("Please enter a song URL");
+        return;
+      }
+      
+      // Show loading state
+      const btn = $("#generate-from-url-btn");
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = "⏳ Generating...";
+      
+      try {
+        const res = await fetch("/generate-lyrics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, language })
+        });
+        
+        const data = await res.json();
+        
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to generate lyrics from URL");
+        }
+        
+        if (data.success && data.lyrics) {
+          $("#lyrics").value = data.lyrics;
+          $("#song-url").value = ""; // Clear URL input
+        } else {
+          throw new Error(data.error || "No lyrics generated");
+        }
+      } catch (e) {
+        alert("Error: " + e.message);
+        console.error("Lyrics generation error:", e);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+    
+    // Build style from filters
+    function buildStyleFromFilters() {
+      const baseStyle = $("#style").value;
+      const parts = [baseStyle];
+      
+      if (selectedFilters.genre.length > 0) {
+        parts.push(selectedFilters.genre.join(", "));
+      }
+      if (selectedFilters.moods.length > 0) {
+        parts.push(selectedFilters.moods.join(", "));
+      }
+      if (selectedFilters.voices.length > 0) {
+        parts.push(selectedFilters.voices.join(", "));
+      }
+      if (selectedFilters.instruments.length > 0) {
+        parts.push(selectedFilters.instruments.join(", "));
+      }
+      if (selectedFilters.tempos.length > 0) {
+        parts.push(selectedFilters.tempos.join(", "));
+      }
+      
+      return parts.join(", ");
+    }
+    
+    // Generate songs
+    async function generateSongs() {
+      const style = buildStyleFromFilters();
+      const lyrics = $("#lyrics").value.trim();
+      
+      if (!style) {
+        alert("Please select a style");
+        return;
+      }
+      
+      $("#err").style.display = "none";
+      $("#loader").classList.add("on");
+      $("#generate-btn").disabled = true;
+      
+      // Clear previous results
+      const modelIdMap = {
+        "V3_5": "v3_5",
+        "V4_5PLUS": "v4_5plus",
+        "V5": "v5"
+      };
+      
+      ["V3_5", "V4_5PLUS", "V5"].forEach(model => {
+        const modelKey = modelIdMap[model] || model.toLowerCase().replace("_", "");
+        const content = $(`#modal-${modelKey}-content`);
+        if (content) {
+          content.innerHTML = '<div class="modal-status status-pending">Generating...</div><div class="loader on"><div class="eq"><span></span><span></span><span></span><span></span><span></span></div></div>';
+        }
+      });
+      
+      try {
+        const res = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            style,
+            lyrics,
+            compare: true
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (!res.ok) {
+          throw new Error(data.error || "Generation failed");
+        }
+        
+        if (data.compare && data.models) {
+          renderComparison(data);
+        }
+      } catch (e) {
+        $("#err").textContent = "Error: " + e.message;
+        $("#err").style.display = "block";
+      } finally {
+        $("#loader").classList.remove("on");
+        $("#generate-btn").disabled = false;
+      }
+    }
+    
+    // Render comparison results
+    function renderComparison(data) {
+      const models = data.models || [];
+      let bestModel = null;
+      let fastestModel = null;
+      let bestScore = 0;
+      let fastestTime = Infinity;
+      
+      // Map model names to modal IDs
+      const modelIdMap = {
+        "V3_5": "v3_5",
+        "V4_5PLUS": "v4_5plus",
+        "V5": "v5"
+      };
+      
+      models.forEach(model => {
+        const modelKey = modelIdMap[model.model] || model.model.toLowerCase().replace("_", "");
+        const content = $(`#modal-${modelKey}-content`);
+        const card = $(`.modal-card[data-model="${model.model}"]`);
+        
+        if (!content) {
+          console.warn(`Modal content not found for model: ${model.model} (key: ${modelKey})`);
+          return;
+        }
+        
+        let html = "";
+        
+        // Status
+        let statusText = model.status.toUpperCase();
+        if (model.status === "timeout") {
+          statusText = "TIMEOUT";
+        }
+        const statusClass = model.status === "ready" ? "status-ready" : 
+                           model.status === "pending" ? "status-pending" : 
+                           model.status === "timeout" ? "status-pending" : "status-error";
+        html += `<div class="modal-status ${statusClass}">${statusText}</div>`;
+        
+        // Status message if available
+        if (model.status_message) {
+          html += `<div style="color: var(--muted); font-size: 11px; margin: 4px 0;">${model.status_message}</div>`;
+        }
+        
+        // Score
+        if (model.score !== undefined) {
+          const breakdown = model.score_breakdown || {};
+          html += `
+            <div class="score-display">
+              <div class="score-value">${model.score}</div>
+              <div class="score-breakdown">
+                <div>Speed: ${breakdown.speed || 0}/40</div>
+                <div>Success: ${breakdown.success || 0}/30</div>
+                <div>Quality: ${breakdown.quality || 0}/30</div>
+              </div>
+            </div>
+          `;
+          
+          if (model.score > bestScore) {
+            bestScore = model.score;
+            bestModel = model.model;
+          }
+        }
+        
+        // Duration
+        if (model.duration_sec !== undefined) {
+          html += `<div style="color: var(--muted); font-size: 12px; margin: 8px 0;">Duration: ${model.duration_sec.toFixed(1)}s</div>`;
+          if (model.status === "ready" && model.duration_sec < fastestTime) {
+            fastestTime = model.duration_sec;
+            fastestModel = model.model;
+          }
+        }
+        
+        // Audio
+        if (model.audio_src) {
+          html += `
+            <audio class="modal-audio" controls>
+              <source src="${model.audio_src}" type="audio/mpeg">
+            </audio>
+          `;
+        }
+        
+        // Error or timeout message
+        if (model.error) {
+          html += `<div class="error">${model.error}</div>`;
+        } else if (model.status === "timeout") {
+          html += `<div class="error" style="background: rgba(214, 167, 75, 0.2); border-color: var(--accent); color: var(--accent);">
+            ⏱️ Timeout after ${model.duration_sec ? model.duration_sec.toFixed(1) : "N/A"}s. The song may still be generating on the server.<br>
+            <small>Task ID: ${model.taskId || "N/A"}</small>
+          </div>`;
+          // Add a button to retry/check status if taskId is available
+          if (model.taskId) {
+            html += `<button class="btn btn-secondary" onclick="checkTaskStatus('${model.taskId}', '${model.model}')" style="margin-top: 8px; width: 100%; font-size: 12px; padding: 8px;">
+              🔄 Check Status Again
+            </button>`;
+          }
+        }
+        
+        content.innerHTML = html;
+        
+        // Update badges
+        if (card) {
+          card.classList.remove("best", "fastest");
+          const badge = card.querySelector(".modal-badge");
+          if (badge) {
+            badge.className = "modal-badge";
+            badge.textContent = "Model";
+          }
+        }
+      });
+      
+      // Mark best and fastest
+      if (bestModel) {
+        const bestCard = $(`.modal-card[data-model="${bestModel}"]`);
+        if (bestCard) {
+          bestCard.classList.add("best");
+          const badge = bestCard.querySelector(".modal-badge");
+          if (badge) {
+            badge.className = "modal-badge best";
+            badge.textContent = "Best";
+          }
+        }
+      }
+      
+      if (fastestModel) {
+        const fastestCard = $(`.modal-card[data-model="${fastestModel}"]`);
+        if (fastestCard) {
+          fastestCard.classList.add("fastest");
+          const badge = fastestCard.querySelector(".modal-badge");
+          if (badge && badge.textContent !== "Best") {
+            badge.className = "modal-badge fastest";
+            badge.textContent = "Fastest";
+          }
+        }
+      }
+      
+      // Summary
+      if (data.summary) {
+        const summary = data.summary;
+        const summaryGrid = $("#summary-grid");
+        if (summaryGrid) {
+          summaryGrid.innerHTML = `
+            <div class="summary-card">
+              <div class="summary-label">Fastest Model</div>
+              <div class="summary-value">${summary.fastest_model || "N/A"}</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">${summary.fastest_duration_sec ? summary.fastest_duration_sec.toFixed(1) + "s" : ""}</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-label">Best Model</div>
+              <div class="summary-value">${summary.best_model || "N/A"}</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Score: ${summary.best_score || 0}/100</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-label">Ready Models</div>
+              <div class="summary-value">${summary.ready_models ? summary.ready_models.length : 0}</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">${summary.ready_models ? summary.ready_models.join(", ") : ""}</div>
+            </div>
+          `;
+          $("#comparison-summary").style.display = "block";
+        }
+      }
+    }
+    
+    // Check task status again (for timed-out tasks)
+    async function checkTaskStatus(taskId, modelName) {
+      if (!taskId) {
+        alert("No task ID available");
+        return;
+      }
+      
+      const modelKey = {
+        "V3_5": "v3_5",
+        "V4_5PLUS": "v4_5plus",
+        "V5": "v5"
+      }[modelName] || modelName.toLowerCase().replace("_", "");
+      
+      const content = $(`#modal-${modelKey}-content`);
+      if (content) {
+        content.innerHTML = '<div class="modal-status status-pending">Checking...</div><div class="loader on"><div class="eq"><span></span><span></span><span></span><span></span><span></span></div></div>';
+      }
+      
+      try {
+        const res = await fetch(`/result?taskId=${encodeURIComponent(taskId)}`);
+        const data = await res.json();
+        
+        if (data.status === "ready" && (data.audio_url || data.audio_src)) {
+          // Re-render with the audio
+          const modelData = {
+            model: modelName,
+            status: "ready",
+            audio_src: data.audio_src || data.audio_url,
+            duration_sec: 0,
+            score: 70,
+            score_breakdown: { speed: 20, success: 30, quality: 30 }
+          };
+          renderComparison({ models: [modelData], compare: true });
+          alert("✅ Song is ready!");
+        } else if (data.status === "pending") {
+          alert("⏳ Song is still being generated. Please wait a bit longer and try again.");
+        } else {
+          alert("❌ Song generation failed or task not found.");
+        }
+      } catch (e) {
+        alert("Error checking status: " + e.message);
+      }
+    }
+    
+    // Make checkTaskStatus available globally
+    window.checkTaskStatus = checkTaskStatus;
+    
+    // Event listeners
+    $("#generate-btn").addEventListener("click", generateSongs);
+    $("#generate-lyrics-btn").addEventListener("click", generateLyrics);
+    $("#generate-from-url-btn").addEventListener("click", generateLyricsFromUrl);
+    
+    // Initialize
+    initFilters();
+  </script>
+</body>
+</html>
+
